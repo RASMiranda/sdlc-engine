@@ -104,6 +104,16 @@ OWNER_MENTION = ""     # the owner's handle from budget.mention in the config (A
 PROMPT_DEFAULTS = {"never_touch": "", "read_first": ["CLAUDE.md", "docs/SDLC.md"],
                    "support_sources": "README.md and docs/", "support_bundle": ""}
 PROMPT = dict(PROMPT_DEFAULTS)
+# The commands the build prompt tells the agent not to run (D-007). Prompt wording only: the stage `tools` allow-list is
+# what enforces. The config's test.forbidden_commands replaces it (config_version 2).
+FORBIDDEN_COMMANDS_DEFAULT = ["python", "pytest", "pip"]
+FORBIDDEN_COMMANDS = list(FORBIDDEN_COMMANDS_DEFAULT)
+
+
+def _join_commands(commands) -> str:
+    """`a` / `a` or `b` / `a`, `b` or `c` (no Oxford comma)."""
+    names = [f"`{c}`" for c in commands]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
 
 
 def _credential(extra):
@@ -287,7 +297,7 @@ this job does: tests run only in the repository's tests workflow on the pushed b
 failing tests the plan names. Developer second: implement the plan so those tests would pass, checking your work by \
 reading the code and the tests, without editing the tests the tester wrote except to fix a mistake in them, which you must \
 report. Keep to the plan; anything outside it is a note in your comment. Follow the repo's style: read the surrounding \
-code first. Do not run `python`, `pytest` or `pip`. Your comment must say plainly that the tests were written but NOT run \
+code first. Do not run {forbidden}. Your comment must say plainly that the tests were written but NOT run \
 by you, and list the tests you added or changed; never claim they pass.""",
     "review": """Review the change on this branch against REVIEW.md: the failures to look for in each area, the evidence a \
 finding needs, the nit limit and the tags. If this prompt ends with a section titled "This review's round (ADR-068)", \
@@ -364,7 +374,7 @@ def render_prompt(decision: dict, round_info: dict | None = None) -> str:
                           protected=", ".join(PROTECTED), roles=", ".join(decision["roles"]),
                           never=never, read_first=_read_first_line())
     task = _TASKS[decision["stage"]].format(workdir=decision["workdir"], support_sources=PROMPT["support_sources"],
-                                            bundle_clause=bundle)
+                                            bundle_clause=bundle, forbidden=_join_commands(FORBIDDEN_COMMANDS))
     text = head + "\n" + task + "\n"
     if round_info is not None and decision["stage"] == "review":
         text += "\n" + _round_section(round_info)
@@ -587,6 +597,7 @@ def configure(cfg) -> None:
     """Use the values in ``cfg`` (ADR-060, ADR-065). ``None`` (no file) keeps the built-in, generic constants."""
     global AGENT_BRANCH_PREFIX, TRUSTED, WORK, LABEL_TO_STAGE, REQUESTABLE_LABELS, STAGES, PROTECTED
     global MAX_FILES, MAX_ADDED_BYTES, _CREDENTIAL, SECRET_PATTERNS_EXTRA, PROMPT, OWNER_MENTION
+    global FORBIDDEN_COMMANDS
     if cfg is None:
         return
     OWNER_MENTION = cfg["budget"].get("mention", "")          # ADR-068: the round-cap comment starts with it
@@ -601,6 +612,7 @@ def configure(cfg) -> None:
     SECRET_PATTERNS_EXTRA = list(cfg["secret_patterns_extra"])
     _CREDENTIAL = _credential(SECRET_PATTERNS_EXTRA)
     PROMPT = {**PROMPT_DEFAULTS, **cfg.get("prompt", {})}
+    FORBIDDEN_COMMANDS = list(cfg["test"].get("forbidden_commands", FORBIDDEN_COMMANDS_DEFAULT))
 
 
 def _checks_text(line: str) -> str:

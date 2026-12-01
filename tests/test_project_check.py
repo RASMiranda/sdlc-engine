@@ -138,18 +138,18 @@ def test_a_config_that_is_not_json_is_one_failure(ok):
     assert len(problems) == 1 and problems[0].startswith(f"config: {CONFIG} cannot be read as JSON")
 
 
-@pytest.mark.parametrize("version", [0, 2, "1", 1.0, True, None, [1]])
+@pytest.mark.parametrize("version", [0, 3, "1", "2", 1.0, True, None, [1]])
 def test_an_unknown_config_version_is_named_clearly(ok, version):
     edit_config(ok, lambda d: d.update(config_version=version))
     problems = check_project(ok)
     assert len(problems) == 1 and "config_version" in problems[0] and "is not supported" in problems[0], problems
-    assert "reads version 1 only" in problems[0]
+    assert "reads versions 1 and 2 only" in problems[0]
 
 
 def test_a_missing_config_version_is_named_clearly(ok):
     edit_config(ok, lambda d: d.pop("config_version"))
     problems = check_project(ok)
-    assert len(problems) == 1 and "config_version is missing" in problems[0] and '"config_version": 1' in problems[0]
+    assert len(problems) == 1 and "config_version is missing" in problems[0] and '"config_version": 2' in problems[0]
 
 
 def test_a_missing_required_key_is_a_failure(ok):
@@ -440,15 +440,16 @@ def test_the_reader_refuses_what_it_does_not_understand(text):
 
 
 # ------------------------------------------------------------------------------------------------- config_version
-def test_the_template_and_the_fixture_carry_config_version_1_and_load():
+def test_the_template_and_the_fixture_carry_config_version_2_and_load():
     for root in (ENGINE / "template", FIXTURE):
         data = json.loads((root / CONFIG).read_text())
-        assert data["config_version"] == config.CONFIG_VERSION == 1
+        assert data["config_version"] == config.CONFIG_VERSION == 2
         assert config.load(root / CONFIG) is not None
 
 
-@pytest.mark.parametrize("version,message", [(None, "config_version is missing"), (2, "config_version 2 is not supported"),
-                                             ("1", "config_version '1' is not supported"), (True, "config_version True is not supported")])
+@pytest.mark.parametrize("version,message", [(None, "config_version is missing"), (3, "config_version 3 is not supported"),
+                                             ("1", "config_version '1' is not supported"),
+                                             ("2", "config_version '2' is not supported"), (True, "config_version True is not supported")])
 def test_config_load_fails_with_a_clear_message_on_a_missing_or_unknown_version(tmp_path, version, message):
     data = json.loads((FIXTURE / CONFIG).read_text())
     data.pop("config_version")
@@ -458,7 +459,7 @@ def test_config_load_fails_with_a_clear_message_on_a_missing_or_unknown_version(
     path.write_text(json.dumps(data))
     with pytest.raises(config.ConfigError) as err:
         config.load(path)
-    assert message in str(err.value) and "reads version 1 only" in str(err.value)
+    assert message in str(err.value) and "reads versions 1 and 2 only" in str(err.value)
 
 
 def test_the_engine_stops_on_a_config_without_a_version_instead_of_running(tmp_path):
@@ -468,3 +469,17 @@ def test_the_engine_stops_on_a_config_without_a_version_instead_of_running(tmp_p
     path.write_text(json.dumps(data))
     with pytest.raises(config.ConfigError):
         sdlc.main(["--config", str(path), "scan"])
+
+
+def test_a_pinned_copy_at_version_1_without_forbidden_commands_has_no_problem(ok):
+    def to_v1(d):
+        d["config_version"] = 1
+        d["test"].pop("forbidden_commands")
+    edit_config(ok, to_v1)
+    assert check_project(ok) == []
+
+
+def test_check_project_reports_forbidden_commands_problems_from_the_engines_own_validator(ok):
+    edit_config(ok, lambda d: d["test"].pop("forbidden_commands"))
+    problems = check_project(ok)
+    assert len(problems) == 1 and problems[0].startswith("config: ") and "forbidden_commands" in problems[0], problems

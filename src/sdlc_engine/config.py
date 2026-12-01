@@ -17,7 +17,9 @@ from pathlib import Path
 
 # The version of this file's shape. A file with no version, or one this engine does not read, stops the run with a clear
 # message (D-004): a consumer that pins an engine release learns at once that the config and the engine disagree.
-CONFIG_VERSION = 1
+# Version 2 adds the required ``test.forbidden_commands`` (D-007); version 1 files are still read.
+CONFIG_VERSION = 2
+SUPPORTED_VERSIONS = (1, 2)
 KEYS = {"config_version", "default_branch", "agent_branch_prefix", "artifact_dir", "trusted_associations", "label_to_stage",
         "requestable_labels", "stages", "protected_paths", "limits", "secret_patterns_extra", "budget", "model",
         "test", "git_identity", "commit_title", "pr_title", "runner"}
@@ -30,6 +32,7 @@ OPTIONAL_STAGE_KEYS = {"checkout"}
 SECTIONS = {"limits": {"max_files", "max_added_bytes"}, "budget": {"cap_24h", "cap_7d", "min_run_seconds"},
             "test": {"command", "check_name", "workflow", "python"}, "git_identity": {"name", "email"}}
 OPTIONAL_SECTION_KEYS = {"budget": {"mention"}}
+V2_SECTION_KEYS = {"test": {"forbidden_commands"}}       # required from version 2 on, an unknown key in version 1
 TEXT_KEYS = ("default_branch", "agent_branch_prefix", "model", "commit_title", "pr_title", "runner")
 LIST_KEYS = ("trusted_associations", "requestable_labels", "protected_paths", "secret_patterns_extra")
 
@@ -116,15 +119,26 @@ def _stage_problems(name, stage):
     return out
 
 
+def _forbidden_problems(value):
+    """``test.forbidden_commands`` (D-007): prompt wording only, so each entry must be safe inside a backtick span."""
+    if not (isinstance(value, list) and value):
+        return ["test.forbidden_commands must be a non-empty list of strings"]
+    if not all(isinstance(v, str) and v != "" and v == v.strip(" ") and "`" not in v and "\n" not in v and "\r" not in v
+               for v in value):
+        return ["test.forbidden_commands entries must be non-empty strings with no backtick, no newline and no leading or "
+                "trailing space"]
+    return []
+
+
 def problems_in(data):
     """Every reason ``data`` is not a valid sdlc config, as readable sentences. Empty when it is valid."""
     if not isinstance(data, dict):
         return ["the top level must be a JSON object"]
     if "config_version" not in data:
-        return [f'config_version is missing: add "config_version": {CONFIG_VERSION} (this engine reads version '
-                f"{CONFIG_VERSION} only)"]
-    if type(data["config_version"]) is not int or data["config_version"] != CONFIG_VERSION:
-        return [f"config_version {data['config_version']!r} is not supported: this engine reads version {CONFIG_VERSION} only"]
+        return [f'config_version is missing: add "config_version": {CONFIG_VERSION} (this engine reads versions 1 and 2 only)']
+    version = data["config_version"]
+    if type(version) is not int or version not in SUPPORTED_VERSIONS:
+        return [f"config_version {version!r} is not supported: this engine reads versions 1 and 2 only"]
     out = _key_problems(data, KEYS, "the file", OPTIONAL_KEYS)
     if out:
         return out
@@ -160,11 +174,14 @@ def problems_in(data):
         if not isinstance(value, dict):
             out.append(f"{section} must be an object")
             continue
-        out += _key_problems(value, wanted, section, OPTIONAL_SECTION_KEYS.get(section, ()))
+        extra = V2_SECTION_KEYS.get(section, set()) if version >= 2 else set()
+        out += _key_problems(value, set(wanted) | extra, section, OPTIONAL_SECTION_KEYS.get(section, ()))
         if section in ("limits", "budget") and not all(_is_count(value.get(k)) for k in wanted):
             out.append(f"{section} must hold whole numbers")
         if section in ("test", "git_identity") and not all(_is_text(value.get(k)) for k in wanted):
             out.append(f"{section} must hold non-empty strings")
+        if section == "test" and version >= 2 and "forbidden_commands" in value:
+            out += _forbidden_problems(value["forbidden_commands"])
     budget_section = data["budget"]
     if isinstance(budget_section, dict) and "mention" in budget_section and not isinstance(budget_section["mention"], str):
         out.append("budget.mention must be a string (empty means no handle)")

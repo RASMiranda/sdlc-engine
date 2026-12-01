@@ -195,3 +195,24 @@ Consequences.
 * A consumer whose caller lists another event next to `issues` fails `check-project` from 0.2.1 on. The template and the
   fixture callers are issue-only.
 * Not verified (no workflow run from the session): the concurrency group's behaviour on two close pushes.
+
+## D-007: config_version 2: test wording moves into config (2026-12-01, Bangkok)
+
+Context. The build prompt told every project "Do not run `python`, `pytest` or `pip`". That is one language's wording in a
+shared engine (S3 step i). A JavaScript or Java consumer needs its own list.
+
+Decision.
+1. `.github/sdlc-config.json` at `config_version` 2 carries `test.forbidden_commands`: a required, non-empty list of
+   non-empty strings, none with a backtick or newline. The build prompt renders it as "Do not run `a`, `b` or `c`."
+2. The engine reads `config_version` 1 and 2. A v1 file has no `forbidden_commands` (the key is an error there) and gets the
+   built-in default `python`, `pytest`, `pip`, which renders byte-identically to 0.2.1. Any other version stops the run
+   and fails check-project, as before.
+3. The list is prompt wording, not a control. What stops a stage executing repository code is the stage `tools`
+   allow-list (non-negotiable 5); editing the list cannot loosen it.
+4. The template and the fixture move to v2. Released as 0.2.2 (not breaking: v1 is still read).
+
+Consequences.
+* A consumer moves to v2 in the same PR as the pin bump to 0.2.2 or later: 0.2.1 rejects `config_version` 2.
+* The `pytest` check name in TESTING_LINE, TESTS_NOTE and the release task is still built in. `test.check_name` is not read at
+  run time; wiring it needs a workflow change (the report step calls `tests_note` without `--config`). Separate change.
+* Not verified: no workflow run from the session; `release.yml` on this merge shows the tag path again.
