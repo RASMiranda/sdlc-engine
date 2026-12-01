@@ -1,5 +1,5 @@
 {
-  "config_version": 1,
+  "config_version": 2,
   "default_branch": "main",
   "agent_branch_prefix": "agent/",
   "artifact_dir": "docs/intents/{n}-{slug}",
@@ -184,7 +184,8 @@
     "command": "pytest -q",
     "check_name": "pytest",
     "workflow": "tests.yml",
-    "python": "3.12"
+    "python": "3.12",
+    "forbidden_commands": ["python", "pytest", "pip"]
   },
   "git_identity": {
     "name": "sdlc-engine-bot",

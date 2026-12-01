@@ -5,6 +5,22 @@ Versioning. A released tag is never moved: a fix is a new version.
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-01
+
+### Added
+- `config_version` 2, which adds the required `test.forbidden_commands`: the commands the build prompt tells the agent not to
+  run, as a non-empty list of strings with no backtick, newline or edge space (D-007). The built-in default,
+  `["python", "pytest", "pip"]`, renders the build prompt byte for byte as before. It is prompt wording only; the stage
+  `tools` allow-list is what enforces.
+
+### Changed
+- The config version messages say "reads versions 1 and 2 only". `test` keys depend on the version: a version 1 file that
+  has `forbidden_commands` fails as an unknown key, and a version 2 file without it fails as missing.
+
+### Note
+- Version 1 files are still read, so this is not BREAKING. A consumer moves to `config_version` 2 in the SAME pull request
+  as its pin bump to 0.2.2: an engine at 0.2.1 rejects `2`.
+
 ## [0.2.1] - 2026-11-27
 
 ### Added

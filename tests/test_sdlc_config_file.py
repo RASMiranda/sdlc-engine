@@ -25,7 +25,7 @@ TESTS_WORKFLOW = FIXTURE / ".github" / "workflows" / "tests.yml"  # the project'
 PROJECT_CONFIG = '--config "$SDLC_CONFIG"'      # every engine call, decide and budget included (D-004)
 LOAD = "Trusted engine code"
 ENGINE_NAMES = ("AGENT_BRANCH_PREFIX", "TRUSTED", "WORK", "LABEL_TO_STAGE", "REQUESTABLE_LABELS", "STAGES", "PROTECTED",
-                "MAX_FILES", "MAX_ADDED_BYTES", "_CREDENTIAL", "SECRET_PATTERNS_EXTRA", "PROMPT")
+                "MAX_FILES", "MAX_ADDED_BYTES", "_CREDENTIAL", "SECRET_PATTERNS_EXTRA", "PROMPT", "FORBIDDEN_COMMANDS")
 BUDGET_NAMES = ("MIN_RUN_SECONDS", "DEFAULT_CAP_24H", "DEFAULT_CAP_7D", "MENTION")
 PROJECT_PATTERN = r"example-api-key\s*[:=]\s*\w{16,}"        # the fixture project's own credential shape (ADR-065)
 # The regex the engine used before the file existed, written out in full: the built-in list plus the project's own key shape (the fixture's).
@@ -95,6 +95,8 @@ def test_the_file_holds_the_built_in_engine_values_and_the_project_text_the_buil
         "support_sources": "README.md and docs/",
         "support_bundle": "`example-tool bundle` output is safe"}
     assert sdlc.PROMPT == sdlc.PROMPT_DEFAULTS                          # the built-in prompt text is the generic one
+    assert cfg["test"]["forbidden_commands"] == sdlc.FORBIDDEN_COMMANDS_DEFAULT        # D-007
+    assert sdlc.FORBIDDEN_COMMANDS == sdlc.FORBIDDEN_COMMANDS_DEFAULT
 
 
 def test_the_credential_regex_the_file_builds_is_the_pinned_one(cfg, engine):
@@ -197,6 +199,20 @@ MALFORMED = {
     "the branch prefix is empty": lambda d: d.__setitem__("agent_branch_prefix", ""),
     "a budget section has an unknown key": lambda d: d["budget"].__setitem__("cap_1d", 5),
     "a test value is empty": lambda d: d["test"].__setitem__("command", ""),
+    "v2 lacks forbidden_commands": lambda d: d["test"].pop("forbidden_commands"),
+    "v1 has forbidden_commands": lambda d: d.__setitem__("config_version", 1),
+    "forbidden_commands is empty": lambda d: d["test"].__setitem__("forbidden_commands", []),
+    "forbidden_commands is text": lambda d: d["test"].__setitem__("forbidden_commands", "python"),
+    "forbidden_commands has an empty entry": lambda d: d["test"].__setitem__("forbidden_commands", ["python", ""]),
+    "forbidden_commands has a non-string entry": lambda d: d["test"].__setitem__("forbidden_commands", ["python", 3]),
+    "a forbidden command has a backtick": lambda d: d["test"].__setitem__("forbidden_commands", ["py`thon"]),
+    "a forbidden command has a newline": lambda d: d["test"].__setitem__("forbidden_commands", ["python\nrm"]),
+    "a forbidden command has a leading space": lambda d: d["test"].__setitem__("forbidden_commands", [" python"]),
+    "a forbidden command has a trailing space": lambda d: d["test"].__setitem__("forbidden_commands", ["python "]),
+    "config_version is 3": lambda d: d.__setitem__("config_version", 3),
+    "config_version is 0": lambda d: d.__setitem__("config_version", 0),
+    "config_version is the text 2": lambda d: d.__setitem__("config_version", "2"),
+    "config_version is true": lambda d: d.__setitem__("config_version", True),
 }
 
 
@@ -252,3 +268,41 @@ def test_every_engine_call_passes_the_config_it_reads():
 
 def test_the_file_the_first_steps_read_is_in_the_repository_root_config_dir():
     assert CONFIG.is_file() and config.load(CONFIG) is not None
+
+
+# ------------------------------------------------------- (d) D-007: config_version 2 and test.forbidden_commands
+def build_prompt(engine, cfg_data, tmp_path):
+    """The build prompt after the engine applies ``cfg_data`` (written to a file and loaded, so validation runs too)."""
+    engine.configure(config.load(write(tmp_path, cfg_data)))
+    event = {"action": "labeled", "label": {"name": "agent:build"}, "sender": {"type": "User", "login": "owner"},
+             "issue": {"number": 7, "title": "Add a thing", "state": "open", "labels": [], "author_association": "OWNER",
+                       "user": {"login": "owner"}}}
+    decision = sdlc.decide(event, [])
+    assert decision["run"] and decision["stage"] == "build"
+    return sdlc.render_prompt(decision)
+
+
+def test_a_version_1_file_without_forbidden_commands_still_loads_and_renders_the_pinned_build_prompt(engine, cfg, tmp_path):
+    cfg["config_version"] = 1
+    cfg["test"].pop("forbidden_commands")
+    text = build_prompt(engine, cfg, tmp_path)
+    assert text.encode("utf-8") == (ENGINE / "tests" / "golden" / "prompt-build.md").read_bytes()
+    assert sdlc.FORBIDDEN_COMMANDS == sdlc.FORBIDDEN_COMMANDS_DEFAULT
+
+
+@pytest.mark.parametrize("commands,wording", [(["mvn", "npm"], "`mvn` or `npm`"), (["mvn"], "`mvn`"),
+                                              (["mvn", "npm", "gradle"], "`mvn`, `npm` or `gradle`"),
+                                              (["a", "b", "c", "d"], "`a`, `b`, `c` or `d`")])
+def test_the_build_prompt_names_the_commands_the_config_lists(engine, cfg, tmp_path, commands, wording):
+    cfg["test"]["forbidden_commands"] = commands
+    text = build_prompt(engine, cfg, tmp_path)
+    assert f"Do not run {wording}. Your comment must say" in text
+    assert "`pytest` or `pip`" not in text and "Do not run `python`" not in text
+    assert sdlc.FORBIDDEN_COMMANDS == commands
+
+
+def test_the_defaults_are_python_pytest_and_pip_and_configure_copies_the_list(engine, cfg, tmp_path):
+    assert sdlc.FORBIDDEN_COMMANDS_DEFAULT == ["python", "pytest", "pip"] and sdlc.FORBIDDEN_COMMANDS == ["python", "pytest", "pip"]
+    assert sdlc.FORBIDDEN_COMMANDS is not sdlc.FORBIDDEN_COMMANDS_DEFAULT
+    build_prompt(engine, cfg, tmp_path)
+    assert sdlc.FORBIDDEN_COMMANDS is not cfg["test"]["forbidden_commands"]

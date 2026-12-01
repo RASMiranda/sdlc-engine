@@ -8,7 +8,7 @@ How the file is read:
 - The workflow passes it with `--config "$SDLC_CONFIG"`, a sparse checkout of the **trigger commit** of the caller (the
   default branch's commit for an issue event) into `project-config/`, never the agent's branch and never the workspace
   root. A change to it takes effect only once a human has merged it.
-- It must carry `"config_version": 1`. A file with no version, or a version this engine does not read, stops the run with a
+- It must carry `"config_version": 1` or `2`. A file with no version, or a version this engine does not read, stops the run with a
   message that says so. A change to the shape of the file will bump the version and say BREAKING in `CHANGELOG.md`.
 - A malformed file stops the run. A `--config` path that names no file stops the run. Nothing falls back silently,
   because a wrong value could let a stage write where it must not.
@@ -19,11 +19,18 @@ How the file is read:
 
 Every key below is required unless it says optional. An unknown key is an error.
 
+## Versions
+
+Version 2 is version 1 plus one required key, `test.forbidden_commands`. A version 1 file is still read and must not have the
+key (it fails as an unknown key); a version 2 file without it fails as missing. A project on version 1 gets the built-in
+list, so its prompts do not change. Move to version 2 in the SAME pull request as the pin bump to a release that reads it:
+an older engine rejects `2`.
+
 ## Top level
 
 | Key | Type | Meaning |
 |---|---|---|
-| `config_version` | whole number | The shape of this file. Must be `1`; any other value, or none, stops the run. |
+| `config_version` | whole number | The shape of this file. Must be `1` or `2` (see "Versions"); any other value, or none, stops the run. |
 | `default_branch` | text | The branch pull requests target and the diff base (`origin/<branch>...HEAD`). |
 | `agent_branch_prefix` | text | Prefix of the branch an agent works on: `<prefix><issue number>-<slug>`. |
 | `artifact_dir` | text | Folder each issue's stage documents live in. Only `{n}` (issue number) and `{slug}` may appear. |
@@ -88,6 +95,10 @@ its check.
 | `check_name` | The name of the job, and so of the check, the reviewers look for. |
 | `workflow` | The file name of the project's tests workflow, which must accept `workflow_dispatch`. |
 | `python` | The Python version of that workflow. |
+| `forbidden_commands` | Version 2 only, required there. A non-empty list of command names the build prompt tells the agent not to run, for example `["mvn", "npm"]`. Each entry is a non-empty string with no backtick, no newline and no leading or trailing space. Version 1 uses the built-in `["python", "pytest", "pip"]`. |
+
+`forbidden_commands` is prompt wording only. It enforces nothing: the stage's `tools` allow-list is what stops an agent from
+running a command. Keep the two in step.
 
 ## `git_identity`
 
@@ -154,7 +165,7 @@ standard error, each starting with the rule that failed (`reserved`, `config`, `
 | Rule | Fails when |
 |---|---|
 | `reserved` | `engine` or `project-config` exists in the project root, as a tracked or untracked file or folder. One message per name. The stage workflow deletes and re-creates both in the caller's workspace. |
-| `config` | `.github/sdlc-config.json` is missing or not JSON, `config_version` is missing or not `1`, a required key is missing or unknown, or a value has the wrong type. The keys and types are the ones the engine itself enforces. |
+| `config` | `.github/sdlc-config.json` is missing or not JSON, `config_version` is missing or not `1` or `2`, a required key is missing or unknown, or a value has the wrong type. The keys and types are the ones the engine itself enforces. |
 | `roles` | A role named in `stages` has no `.claude/agents/<role>.md`. |
 | `caller` | `.github/workflows/sdlc.yml` has no job `stage`, cannot be read, or differs from the config: the two `fromJSON` lists (author associations, then labels) in the job `if` and in the concurrency group must equal `trusted_associations` and the keys of `label_to_stage`, and `on.issues.types` must be exactly `opened` and `labeled`. |
 | `triggers` | The caller's `on:` is anything but a mapping with exactly one key, `issues`. Each other event (`workflow_dispatch`, `pull_request`, `pull_request_target`, `push`, `schedule`, `workflow_run`, ...) is one failure. The job `if` and `decide` vet issue events only; any other trigger would start a job that holds write permissions and the token. |

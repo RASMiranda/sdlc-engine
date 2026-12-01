@@ -25,7 +25,7 @@ calls it. A human merges.
 
 Version `0.2.0` is the first release a consumer can call: the stage workflow loads the engine from its own repository and
 commit, verifies it, and reads the project config from the caller's trigger commit (D-004). It is BREAKING relative to `0.1.0`:
-the config needs `"config_version": 1`, and the config change and the pin bump go in the same pull request. Read
+the config needs `"config_version"` (`1` from 0.2.0, `2` from 0.2.2, which adds `test.forbidden_commands`), and the config change and the pin bump go in the same pull request. Read
 `CHANGELOG.md` before you bump. The behaviour in a real cross-repository call is not yet verified; the first canary run covers it.
 
 ## How a project adopts it
