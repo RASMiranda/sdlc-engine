@@ -74,3 +74,6 @@ a project name, a maintainer handle, an email address or a phone number outside 
 ## Security
 
 See `SECURITY.md` for how to report a vulnerability, and `docs/SECURITY-MODEL.md` for the trust model.
+
+The maintainer keeps `CLAUDE_CODE_OAUTH_TOKEN` in a private secrets manager. To rotate it, run `claude setup-token`
+and update the repository secret.
