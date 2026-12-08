@@ -216,3 +216,20 @@ Consequences.
 * The `pytest` check name in TESTING_LINE, TESTS_NOTE and the release task is still built in. `test.check_name` is not read at
   run time; wiring it needs a workflow change (the report step calls `tests_note` without `--config`). Separate change.
 * Not verified: no workflow run from the session; `release.yml` on this merge shows the tag path again.
+
+## D-008: The engine consumes its own last release (2026-12-08, Bangkok)
+
+Context. Engine changes are built by hand while consumers use the agentic SDLC. D-002 (3) and (6) forbid secrets, variables and Actions-created pull requests in this repository, all of which self-adoption needs.
+
+Decision.
+1. This repository is a consumer, pinned by full SHA to a released version, never `./` or main.
+2. Supersedes D-002 (6): one repository secret, CLAUDE_CODE_OAUTH_TOKEN, used only by this repository, and the budget variables. Supersedes D-002 (3) on one point: Actions may create pull requests. Default permissions stay read-only.
+3. Only OWNER issues and write-access labels start a stage.
+4. Engine source is writable by the build stage, except release.py and project_check.py. Workflows, template, guard test, changelog and version stay protected.
+5. Self-adoption does not count towards the 1.0 criterion of two projects.
+
+Consequences.
+* Residual risk: the stage job holds contents: write and the agent process holds the token (SECURITY-MODEL). Main is protected and released tags cannot move, but a NEW v* tag or release could be created. Every consumer bump must check that the pinned SHA is on main.
+* A change to src/sdlc_engine is tiered below HIGH by the review; the code owner still reviews it.
+* The engine runs one release behind itself. A self-bump is a protected-path PR plus a canary; rollback is a revert.
+* A third consumer draws on the same Pro quota.

@@ -38,7 +38,7 @@ an older engine rejects `2`.
 | `label_to_stage` | object | Maps each `agent:*` label to a stage name from `stages`. Applying the label (by a person with write access) starts that stage. |
 | `requestable_labels` | list of text | The only labels an agent may ask the workflow to apply, for example `needs-info`. |
 | `stages` | object | One entry per stage; see below. |
-| `protected_paths` | list of text | Path patterns no agent may ever write. Always include `.github/**`, `.claude/**` and the engine's own source. |
+| `protected_paths` | list of text | Path patterns no agent may ever write. Always include `.github/**`, `.claude/**` and the engine's own source. The one exception is this repository, which consumes its own release and leaves most of `src/sdlc_engine/` writable by the build stage (D-008). |
 | `limits` | object | See below. |
 | `secret_patterns_extra` | list of text | Extra regular expressions for a credential shape of your own. They are added to the built-in list and matched case-insensitively. May be empty. |
 | `budget` | object | See below. |

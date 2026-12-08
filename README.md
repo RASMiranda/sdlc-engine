@@ -19,6 +19,7 @@ calls it. A human merges.
 | `docs/CONFIG.md` | Every key of `.github/sdlc-config.json`, and the repository variables. |
 | `docs/SECURITY-MODEL.md` | Who is trusted, which code runs with a token, and what an agent can change. |
 | `docs/DECISIONS.md` | Decisions about this repository. |
+| `.github/workflows/sdlc.yml` | This repository's own caller: it consumes its last release, pinned by full SHA (D-008). |
 | `tests/` | The engine's tests, golden files, and `fixture-project/`, a minimal stand-in for a consumer. |
 
 ## Status
@@ -27,6 +28,9 @@ Version `0.2.0` is the first release a consumer can call: the stage workflow loa
 commit, verifies it, and reads the project config from the caller's trigger commit (D-004). It is BREAKING relative to `0.1.0`:
 the config needs `"config_version"` (`1` from 0.2.0, `2` from 0.2.2, which adds `test.forbidden_commands`), and the config change and the pin bump go in the same pull request. Read
 `CHANGELOG.md` before you bump. The behaviour in a real cross-repository call is not yet verified; the first canary run covers it.
+
+This repository is itself a consumer of the engine (D-008): `.github/workflows/sdlc.yml` pins the released `v0.2.2` commit,
+never `./` or `main`, so a run executes the released engine and not the tree being changed. Only the owner starts a stage.
 
 ## How a project adopts it
 
