@@ -38,7 +38,7 @@ an older engine rejects `2`.
 | `label_to_stage` | object | Maps each `agent:*` label to a stage name from `stages`. Applying the label (by a person with write access) starts that stage. |
 | `requestable_labels` | list of text | The only labels an agent may ask the workflow to apply, for example `needs-info`. |
 | `stages` | object | One entry per stage; see below. |
-| `protected_paths` | list of text | Path patterns no agent may ever write. Always include `.github/**`, `.claude/**` and the engine's own source. |
+| `protected_paths` | list of text | Path patterns no agent may ever write. Always include `.github/**`, `.claude/**` and the engine's own source. The one exception is this repository, which consumes its own release and leaves most of `src/sdlc_engine/` writable by the build stage (D-008). |
 | `limits` | object | See below. |
 | `secret_patterns_extra` | list of text | Extra regular expressions for a credential shape of your own. They are added to the built-in list and matched case-insensitively. May be empty. |
 | `budget` | object | See below. |
@@ -121,12 +121,13 @@ Every key is optional. Without them the engine's generic text applies.
 ## Repository variables
 
 Set these under Settings, Secrets and variables, Actions, Variables. All are optional. An unset or non-numeric value means
-the default, never unlimited.
+the default, never unlimited. For the two agent-minute variables the default is `budget.cap_24h` / `budget.cap_7d` from the
+config; the built-in 60 and 240 apply only when no config is passed.
 
 | Repository variable | Meaning | Default |
 |---|---|---|
-| `SDLC_MAX_AGENT_MIN_24H` | Agent minutes allowed in a rolling 24 hours. | 60 |
-| `SDLC_MAX_AGENT_MIN_7D` | Agent minutes allowed in a rolling 7 days. | 240 |
+| `SDLC_MAX_AGENT_MIN_24H` | Agent minutes allowed in a rolling 24 hours. | `budget.cap_24h` (60 with no config) |
+| `SDLC_MAX_AGENT_MIN_7D` | Agent minutes allowed in a rolling 7 days. | `budget.cap_7d` (240 with no config) |
 | `SDLC_MAX_REVIEW_ROUNDS` | How many reviews may run on one issue. | 3 |
 | `SDLC_REVIEW_VERIFY` | Set it to exactly `true` to turn the optional verifier on. | off |
 

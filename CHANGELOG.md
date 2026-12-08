@@ -5,6 +5,15 @@ Versioning. A released tag is never moved: a fix is a new version.
 
 ## [Unreleased]
 
+### Added
+- This repository consumes its own released engine (D-008): `.github/workflows/sdlc.yml` pinned to the `v0.2.2` commit,
+  `.github/sdlc-config.json`, agents, labels, issue forms, `REVIEW.md` and `CLAUDE.md`. Only OWNER starts a stage.
+- `tests/test_self_adoption.py`, and a guard allowance for the engine's repository path in that caller workflow only.
+
+### Changed
+- `tests.yml` accepts `workflow_dispatch`, so the stage workflow can start it on an agent branch.
+- `docs/SECURITY-MODEL.md` and `docs/CONFIG.md` describe the D-008 position. No engine code changed.
+
 ## [0.2.2] - 2026-12-01
 
 ### Added

@@ -23,6 +23,7 @@ import pytest
 
 ENGINE = Path(__file__).resolve().parents[1]
 GUARD = "tests/test_guard_engine.py"
+CALLER = ".github/workflows/sdlc.yml"
 
 # The banned words, each written in two parts (see the module docstring).
 NAME_A = "car" + "eer"
@@ -76,6 +77,8 @@ def allowed_for(rel):
         rules["literals"] = [SOURCE_REPO, ENGINE_REPO]             # ADR citations and the repository URL
     elif rel in ("README.md", "pyproject.toml"):
         rules["literals"] = [ENGINE_REPO]                        # clone and project URLs only
+    elif rel == CALLER:
+        rules["literals"] = [ENGINE_REPO]                        # this repository calls its own last release (D-008)
     elif rel == "src/sdlc_engine/project_check.py":
         rules["literals"] = [ENGINE_REPO]                        # the one repository `check-project` accepts in a pin (D-004)
     # template/ and tests/fixture-project/ get no allowance: a placeholder handle is not a banned word.
@@ -283,3 +286,16 @@ def test_the_engines_own_repository_path_is_allowed_in_the_pin_rule_only(tmp_pat
     assert check(tmp_path, "src/sdlc_engine/project_check.py", f'X = "{HANDLE}"\n') != []
     assert check(tmp_path, "src/sdlc_engine/other.py", line) != []
     assert check(tmp_path, "tests/test_x.py", line) != []
+
+
+def test_the_engines_own_repository_path_is_allowed_in_the_caller_workflow_only(tmp_path):
+    """D-008: this repository's caller pins its own last release. The whole literal is allowed in that one file; the bare
+    handle and every other banned string still fail there, and no other workflow gets the allowance."""
+    uses = f"uses: {ENGINE_REPO}/.github/workflows/sdlc-stage.yml@" + "a" * 40 + " # v0.2.2\n"
+    assert check(tmp_path, CALLER, uses) == []
+    assert check(tmp_path, CALLER, f"# owner {HANDLE}\n") != []
+    assert check(tmp_path, CALLER, f"# @{HANDLE}\n") != []
+    assert check(tmp_path, CALLER, f"# {NAME_A} {NAME_B}\n") != []
+    assert check(tmp_path, CALLER, "me" + "@" + "gmail.com\n") != []
+    assert check(tmp_path, ".github/workflows/tests.yml", uses) != []
+    assert check(tmp_path, "template/.github/workflows/sdlc.yml", uses) != []

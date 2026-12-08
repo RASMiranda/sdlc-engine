@@ -27,7 +27,8 @@ token. Concretely:
   repository can never be moved (see D-002).
 - A change to the engine or to the stage workflow made on an agent branch is not used by that branch's own run. That is
   intended. In a consumer the engine is not in the workspace at all; the engine's package is also a protected path in a
-  consumer's config.
+  consumer's config. This repository is the exception (D-008): its source is in the workspace and mostly writable by the
+  build stage, but a run executes only the pinned checkout in `engine/`, never the workspace copy.
 
 ## Where the token is, and where it is not
 
@@ -90,8 +91,10 @@ approve and never block by themselves; branch protection, a green check and a co
 
 The engine repository is protected more strictly than its consumers, because a compromised engine reaches every consumer's
 token. The settings are recorded in D-002 (`docs/DECISIONS.md`): a branch ruleset that requires a pull request and a code
-owner's review, an immutable `v*` tag ruleset, read-only workflow permissions, secret scanning with push protection, immutable
-releases, and no secrets or variables at all. The engine holds no secret; consumers pass theirs by name.
+owner's review, an immutable `v*` tag ruleset, read-only workflow permissions, secret scanning with push protection, and immutable
+releases. D-008 supersedes the earlier "no secrets or variables at all": this repository is also a consumer of its own last release, pinned by full SHA (never `./` or `main`), with one repository secret, `CLAUDE_CODE_OAUTH_TOKEN`, used only here, and the budget variables. Only OWNER issues and write-access labels start a stage, and Actions may create pull requests. The build stage may change engine source except `release.py` and `project_check.py`; workflows, `template/`, the guard test, the changelog and the version stay protected. The engine's code still holds no secret; consumers pass theirs by name.
+
+**Residual risk (D-008).** The stage job holds `contents: write` and the agent process holds the token. Main is protected and a released tag cannot move, but a NEW `v*` tag or release could be created. Every consumer bump must check that the pinned SHA is on `main`. A change to `src/sdlc_engine` is tiered below HIGH by the review, so the code owner's review is the control.
 
 **Who can cut a release (D-005).** Only a merge into `main`, which the branch ruleset limits to a pull request with a code
 owner's approval. A release PR moves the `[Unreleased]` notes under a new `## [X.Y.Z] - YYYY-MM-DD` heading and bumps the
