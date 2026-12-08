@@ -121,12 +121,13 @@ Every key is optional. Without them the engine's generic text applies.
 ## Repository variables
 
 Set these under Settings, Secrets and variables, Actions, Variables. All are optional. An unset or non-numeric value means
-the default, never unlimited.
+the default, never unlimited. For the two agent-minute variables the default is `budget.cap_24h` / `budget.cap_7d` from the
+config; the built-in 60 and 240 apply only when no config is passed.
 
 | Repository variable | Meaning | Default |
 |---|---|---|
-| `SDLC_MAX_AGENT_MIN_24H` | Agent minutes allowed in a rolling 24 hours. | 60 |
-| `SDLC_MAX_AGENT_MIN_7D` | Agent minutes allowed in a rolling 7 days. | 240 |
+| `SDLC_MAX_AGENT_MIN_24H` | Agent minutes allowed in a rolling 24 hours. | `budget.cap_24h` (60 with no config) |
+| `SDLC_MAX_AGENT_MIN_7D` | Agent minutes allowed in a rolling 7 days. | `budget.cap_7d` (240 with no config) |
 | `SDLC_MAX_REVIEW_ROUNDS` | How many reviews may run on one issue. | 3 |
 | `SDLC_REVIEW_VERIFY` | Set it to exactly `true` to turn the optional verifier on. | off |
 

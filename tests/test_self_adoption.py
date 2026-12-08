@@ -1,12 +1,11 @@
 """D-008: this repository consumes its own last release, pinned by full SHA, and never the tree being changed."""
-import fnmatch
 import json
 import re
 
 import yaml
 
 from engine_paths import ENGINE
-from sdlc_engine import project_check
+from sdlc_engine import matches, project_check
 from test_guard_engine import ENGINE_REPO
 
 CALLER = ENGINE / ".github" / "workflows" / "sdlc.yml"
@@ -20,7 +19,7 @@ def config():
 
 
 def protected(path):
-    return any(fnmatch.fnmatch(path, p.replace("**", "*")) or path.startswith(p.rstrip("*")) for p in config()["protected_paths"])
+    return matches(path, config()["protected_paths"])
 
 
 def test_the_project_check_passes_on_this_repository():

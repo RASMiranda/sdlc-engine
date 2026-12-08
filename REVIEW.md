@@ -9,7 +9,7 @@ Look for the failure that would reach the owner, not for style. This repository 
 - **Docs**: a statement that is false about the code or the diff.
 - **Workflow and config** (`.github/`): a change that misroutes a run: the wrong stage runs, a gate is skipped, a label or
   a protected path is missing or wrong.
-- **Code** (`src/`): a check that passes a run it should reject (a protected path written, a credential or personal datum posted), or engine or config read from an agent branch instead of the pinned commit. A change under `src/sdlc_engine/` is MEDIUM, so look harder: the tier does not say it is safe (D-008)..
+- **Code** (`src/`): a check that passes a run it should reject (a protected path written, a credential or personal datum posted), or engine or config read from an agent branch instead of the pinned commit. A change under `src/sdlc_engine/` is MEDIUM, so look harder: the tier does not say it is safe (D-008).
 - **Tests**: a test that passes without checking anything: no assertion, an assertion that cannot fail, a test edited to
   match a fix, a skipped test with no reason.
 
