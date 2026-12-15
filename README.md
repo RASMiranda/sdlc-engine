@@ -60,6 +60,9 @@ To check a project against the engine it pins (config, roles, caller workflow, p
 
 ## Develop
 
+These commands need Python 3.12 or later (`requires-python` in `pyproject.toml` is the source of truth) and are for a
+person running them locally.
+
 ```bash
 pip install pytest PyYAML
 python -m pytest -q
