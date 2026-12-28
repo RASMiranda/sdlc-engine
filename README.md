@@ -29,7 +29,7 @@ commit, verifies it, and reads the project config from the caller's trigger comm
 the config needs `"config_version"` (`1` from 0.2.0, `2` from 0.2.2, which adds `test.forbidden_commands`), and the config change and the pin bump go in the same pull request. Read
 `CHANGELOG.md` before you bump. The behaviour in a real cross-repository call is not yet verified; the first canary run covers it.
 
-This repository is itself a consumer of the engine (D-008): `.github/workflows/sdlc.yml` pins the released `v0.2.2` commit,
+This repository is itself a consumer of the engine (D-008): `.github/workflows/sdlc.yml` pins the released `v0.2.3` commit,
 never `./` or `main`, so a run executes the released engine and not the tree being changed. Only the owner starts a stage.
 
 ## How a project adopts it
