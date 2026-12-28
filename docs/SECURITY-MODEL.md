@@ -56,6 +56,14 @@ secrets, which the push step dispatches. The build agent writes tests and does n
 written by the workflow, and the `pytest` check on the pull request is the evidence. The review reads the check results from
 a file written by a step the agent cannot influence.
 
+**The one exception: the guard hook (D-009).** The template ships `scripts/hooks/guard.py`, which a PreToolUse entry in
+`.claude/settings.json` runs with `python3 -I` on every tool call, in the process that holds the token. It is the one
+repository file a stage executes. This is allowed only because no agent may change it: `scripts/**` and `.claude/**` are
+protected paths, and in GitHub Actions the hook also refuses writes to itself, `.claude/` and `.git/` during the run. It is
+read from the stage's checkout, which can be the issue branch, so a person's commit on that branch is trusted. Residual
+risk: it is a pattern match, not a sandbox, and a shell command can be written so that it misses. A project built without
+it has no such guard, and `check-project` does not require it.
+
 ## What an agent can change
 
 `python -m sdlc_engine check` rejects a run that changes anything outside the stage's `writes`, any protected path, more

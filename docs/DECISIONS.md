@@ -233,3 +233,32 @@ Consequences.
 * A change to src/sdlc_engine is tiered below HIGH by the review; the code owner still reviews it.
 * The engine runs one release behind itself. A self-bump is a protected-path PR plus a canary; rollback is a revert.
 * A third consumer draws on the same Pro quota.
+
+## D-009: The template ships a PreToolUse guard hook (2026-12-28, Bangkok)
+
+Context. The template's `.claude/settings.json` had permissions only, so a project built from it lacked the guard that the
+source project has. A hook is a repository file that runs on every tool call, in the process that holds the token.
+
+Decision.
+1. The template carries `scripts/hooks/guard.py` (standard library only, generic, fail closed) and a PreToolUse entry
+   that runs it with `python3 -I`. Any other exit of that command, a missing `python3` included, becomes exit 2.
+2. It is the one repository file a stage executes, and the single exception to "stages never execute repository code"
+   (D-001, ADR-037). This is allowed only because no agent may change it: `scripts/**` and `.claude/**` are protected
+   paths, and in GitHub Actions the hook also refuses writes to itself, `.claude/` and `.git/` during the run. `CLAUDE.md`
+   is not reworded.
+3. The script is read from the stage's checkout, which can be the issue branch. Protected paths keep agent changes out
+   of it; a person's commit on that branch is trusted.
+4. `check-project` does not require the hook. Existing projects copy it by hand. Released as 0.2.3, not breaking.
+5. In GitHub Actions it also refuses writes outside the project, shell commands that look like a write to the guarded
+   files, `git --output` and `git diff --no-index`. Elsewhere it only checks its input, `--output` and `--no-index`.
+
+Consequences.
+* The hook is a pattern match, not a sandbox.
+* Residual risk, accepted by the owner: a shell command can be written so that the patterns miss it (an alias, an encoded
+  command, an indirect path). The stage `tools` allow-list is the real limit (D-007); the hook is a second layer.
+* The exception holds only while a project keeps `scripts/**` and `.claude/**` protected; `check-project` does not check it.
+* A fix to the hook does not reach a project through a pin bump; each project copies it. Not decided: how projects learn
+  of a fix.
+* Follow-up: run the hook from the pinned engine checkout instead of the project's tree, which also covers projects
+  that do not copy it.
+* Not verified: a real Actions run of the hook, and `--output` against the permission rules. A canary run covers them.
