@@ -5,6 +5,10 @@ Versioning. A released tag is never moved: a fix is a new version.
 
 ## [Unreleased]
 
+### Changed
+- This repository's own caller pins the `v0.2.3` commit (D-008). The stage workflow and engine source are the same as
+  at `v0.2.2`.
+
 ## [0.2.3] - 2026-12-28
 
 ### Added
