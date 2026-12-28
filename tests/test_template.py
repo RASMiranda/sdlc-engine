@@ -25,7 +25,8 @@ def test_the_template_has_every_file_the_adoption_steps_name():
     expected = {".github/sdlc-config.json", ".github/labels.json", ".github/CODEOWNERS", ".github/pull_request_template.md",
                 ".github/ISSUE_TEMPLATE/bug.yml", ".github/ISSUE_TEMPLATE/feature.yml", ".github/ISSUE_TEMPLATE/support.yml",
                 ".github/ISSUE_TEMPLATE/config.yml", ".github/workflows/sdlc.yml", ".github/workflows/labels.yml",
-                ".github/workflows/tests.yml", ".claude/settings.json", "REVIEW.md", ".gitignore"}
+                ".github/workflows/tests.yml", ".claude/settings.json", "REVIEW.md", ".gitignore",
+                "scripts/hooks/guard.py"}
     expected |= {f".claude/agents/{n}.md" for n in ("stakeholder", "product-owner", "scrum-master", "tech-lead", "developer",
                                                     "tester", "devops", "reviewer", "security-reviewer", "release-manager",
                                                     "l1-support", "l2-support", "l3-support")}
@@ -43,6 +44,31 @@ def test_the_template_config_is_valid_and_holds_the_built_in_values_except_the_p
     assert set(cfg["requestable_labels"]) == sdlc.REQUESTABLE_LABELS and set(cfg["trusted_associations"]) == sdlc.TRUSTED
     assert cfg["budget"]["mention"].startswith("@your-")         # a placeholder, never a real handle
     assert cfg["git_identity"]["name"] == "sdlc-engine-bot"
+
+
+def template_settings():
+    return json.loads((TEMPLATE / ".claude" / "settings.json").read_text(encoding="utf-8"))
+
+
+def test_the_template_settings_carry_one_pretooluse_guard_hook_on_every_tool():
+    settings = template_settings()
+    assert set(settings) == {"permissions", "hooks"} and set(settings["hooks"]) == {"PreToolUse"}
+    (entry,) = settings["hooks"]["PreToolUse"]
+    assert entry["matcher"] == "*"
+    (hook,) = entry["hooks"]
+    assert hook["type"] == "command"
+    assert hook["command"].startswith("python3 -I ") and "scripts/hooks/guard.py" in hook["command"]
+    assert hook["command"].rstrip().endswith("exit 2")
+
+
+def test_the_template_permissions_are_the_fixtures_permissions():
+    fixture = json.loads((FIXTURE / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert template_settings()["permissions"] == fixture["permissions"]
+
+
+def test_the_template_config_still_protects_the_guard_and_the_agent_settings():
+    protected = template_config()["protected_paths"]
+    assert "scripts/**" in protected and ".claude/**" in protected
 
 
 def test_the_template_config_and_the_fixture_config_differ_only_where_a_project_chooses():

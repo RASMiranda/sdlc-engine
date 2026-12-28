@@ -10,5 +10,18 @@
       "Bash(git diff *--no-index*)"
     ],
     "blockReadsOutsideWorkingDirectories": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/scripts/hooks/guard.py\" || exit 2"
+          }
+        ]
+      }
+    ]
   }
 }

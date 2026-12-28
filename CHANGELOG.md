@@ -6,6 +6,10 @@ Versioning. A released tag is never moved: a fix is a new version.
 ## [Unreleased]
 
 ### Added
+- The template carries a PreToolUse guard hook, `scripts/hooks/guard.py` (standard library only, fail closed), and the
+  `.claude/settings.json` entry that runs it (D-009). In GitHub Actions it refuses writes to itself, `.claude/`, `.git/`
+  and outside the project. It is a pattern match, not a sandbox. Not BREAKING: `check-project` does not require it. An
+  existing project copies both files by hand; a pin bump does not bring the hook or a later fix to it.
 - This repository consumes its own released engine (D-008): `.github/workflows/sdlc.yml` pinned to the `v0.2.2` commit,
   `.github/sdlc-config.json`, agents, labels, issue forms, `REVIEW.md` and `CLAUDE.md`. Only OWNER starts a stage.
 - `tests/test_self_adoption.py`, and a guard allowance for the engine's repository path in that caller workflow only.
