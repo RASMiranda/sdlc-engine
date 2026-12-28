@@ -5,6 +5,8 @@ Versioning. A released tag is never moved: a fix is a new version.
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-28
+
 ### Added
 - The template carries a PreToolUse guard hook, `scripts/hooks/guard.py` (standard library only, fail closed), and the
   `.claude/settings.json` entry that runs it (D-009). In GitHub Actions it refuses writes to itself, `.claude/`, `.git/`
