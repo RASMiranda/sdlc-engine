@@ -9,4 +9,6 @@ Rules for every agent and person working in this repository (the engine). Read `
 - Every `uses:` is a full 40-hex commit SHA with the version in a comment. This repository calls its own last release,
   never `./`, a branch or a tag (D-008).
 - A release happens only by merging a release PR (D-005). Never create, move or push a `v*` tag.
-- Protected paths (`.github/sdlc-config.json`) are changed by a person, never by an agent.
+- Protected paths (`protected_paths` in `.github/sdlc-config.json`) are never written by an `sdlc` workflow stage. An
+  interactive agent session may change one only when the owner asks for that change in the session, through a pull
+  request that a person merges (D-010).
