@@ -262,3 +262,20 @@ Consequences.
 * Follow-up: run the hook from the pinned engine checkout instead of the project's tree, which also covers projects
   that do not copy it.
 * Not verified: a real Actions run of the hook, and `--output` against the permission rules. A canary run covers them.
+
+## D-010: An owner-directed session may change protected paths; a higher intent turn cap (2026-12-29, Bangkok)
+
+Context. `CLAUDE.md` said a person changes protected paths, never an agent, so the owner had to hand-edit even a one-line
+change asked for in a session. Separately, the intent stage for issue #22 failed twice on its turn cap (14 and 16 turns
+against 12), so nothing was committed.
+
+Decision.
+1. An interactive agent session may change a protected path when the owner asks for that change in the session. It goes
+   through a pull request that a person merges; the session does not merge it.
+2. `sdlc` workflow stages are unchanged: `protected_paths` and the engine's check still reject any write to them.
+3. `stages.intent.turns` is 20 in this repository's config. The template keeps 12.
+
+Consequences.
+* Point 1 is a written rule, not an enforced one. The controls are the branch ruleset and the person who merges, who must
+  read a session's protected-path diff as they would anyone's.
+* A higher cap lets an intent run use more of the shared quota; the agent-minute caps still apply.
