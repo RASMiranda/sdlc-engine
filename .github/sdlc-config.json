@@ -49,7 +49,7 @@
       ],
       "repo": true,
       "tools": "Read,Grep,Glob,Write,Edit,Bash(git status:*),Bash(git diff:*),Bash(git log:*)",
-      "turns": 20
+      "turns": 30
     },
     "plan": {
       "roles": [
@@ -62,7 +62,7 @@
       ],
       "repo": true,
       "tools": "Read,Grep,Glob,Write,Edit,Bash(git status:*),Bash(git diff:*),Bash(git log:*)",
-      "turns": 25
+      "turns": 35
     },
     "build": {
       "roles": [
