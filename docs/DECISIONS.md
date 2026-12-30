@@ -279,3 +279,19 @@ Consequences.
 * Point 1 is a written rule, not an enforced one. The controls are the branch ruleset and the person who merges, who must
   read a session's protected-path diff as they would anyone's.
 * A higher cap lets an intent run use more of the shared quota; the agent-minute caps still apply.
+
+## D-011: The stage tasks ask for stronger evidence (2026-12-30, Bangkok)
+
+Context. Public agent-skill collections were reviewed for practices the engine's stages could adopt (issue #22). Stages
+have no network and execute no repository code, and all consumers share one quota.
+
+Decision. The `intent`, `plan`, `build` and `review` tasks gain wording: a recommendation per open question; end-to-end
+slices with a criterion and a check per task; public-interface tests with spec-derived expectations and a per-test failing
+behaviour; a root cause with path and line for a defect; the review treats the build report as a claim and reports a test
+that passes without the change as IMPORTANT. Prompt text only: no config key, workflow, permission, tool, turn cap or model
+changes; `config_version` stays. Not adopted: third-party skills in a stage, auto-merge, multi-model panels, an agent-kept
+wiki.
+
+Consequences.
+* Known limit: nothing measures whether the wording improves stage output.
+* It reaches a repository's stages only after release 0.2.4 and a pin bump (D-008).

@@ -5,7 +5,14 @@ Versioning. A released tag is never moved: a fix is a new version.
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-30
+
 ### Changed
+- The `intent`, `plan`, `build` and `review` stage tasks ask for stronger evidence (D-011): a recommended answer per open
+  question; small end-to-end tasks, each with its criterion and check; tests that take expected values from the spec; the
+  root cause of a defect; a review that checks the build report against the diff. Prompt wording only. Not BREAKING.
+- This repository's own config raises the turn caps: intent 12 to 20 (D-010), spec 20 to 30, plan 25 to 35. An
+  owner-directed session may change protected paths through a pull request (D-010). The template is unchanged.
 - This repository's own caller pins the `v0.2.3` commit (D-008). The stage workflow and engine source are the same as
   at `v0.2.2`.
 
