@@ -300,10 +300,10 @@ this job does: tests run only in the repository's tests workflow on the pushed b
 failing tests the plan names. Developer second: implement the plan so those tests would pass, checking your work by \
 reading the code and the tests, without editing the tests the tester wrote except to fix a mistake in them, which you must \
 report. Keep to the plan; anything outside it is a note in your comment. Follow the repo's style: read the surrounding \
-code first. Do not run {forbidden}. Each new test drives a public interface and takes its expected value from the \
+code first. Each new test drives a public interface and takes its expected value from the \
 spec, not from the code under test. For each new test your comment says which wrong behaviour would make it fail. For a \
 defect, your comment also names the root cause as path and line, why the fix is at the cause and not at the symptom, and \
-whether the same fault exists elsewhere. Your comment must say plainly that the tests were written but NOT run \
+whether the same fault exists elsewhere. Do not run {forbidden}. Your comment must say plainly that the tests were written but NOT run \
 by you, and list the tests you added or changed; never claim they pass.""",
     "review": """Review the change on this branch against REVIEW.md: the failures to look for in each area, the evidence a \
 finding needs, the nit limit and the tags. If this prompt ends with a section titled "This review's round (ADR-068)", \
